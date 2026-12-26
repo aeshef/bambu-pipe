@@ -10,7 +10,7 @@ but not sufficient for a useful part.
 
 | Command | Result |
 | --- | --- |
-| `design doctor` | CAD dependency availability; no printer config |
+| `design doctor` | CAD dependency availability and versions, without printer configuration |
 | `design init PATH --brief TEXT` | Empty workspace with a mounting-plate starter |
 | `design build PATH --json --timeout 300` | Real CAD build, STEP/STL, metrics, four PNGs, offline HTML |
 | `design review PATH --decision accept --reviewer NAME --notes TEXT --view FILE ...` | Attestation linked to this build; all four views required for acceptance |
@@ -26,6 +26,12 @@ runtime timeout isolate failures; they do not sandbox untrusted code.
 The default timeout is 300 seconds to accommodate a cold CAD-library startup;
 use `--timeout` to set another limit. Inspection images use orthographic
 projection and a per-pixel depth buffer so hidden faces do not show through.
+
+`bambu-pipe design doctor` reports `dependencies` and `versions` separately.
+For example, `"versions": {"cadquery": "2.5.1", "matplotlib": null, "trimesh": "4.7.0"}`
+means that Matplotlib is missing or its distribution metadata is unavailable.
+Check `dependencies.matplotlib` to distinguish those cases. Only a missing module
+changes the exit status to 2. The check does not import the CAD libraries.
 
 ## Revision evidence
 
