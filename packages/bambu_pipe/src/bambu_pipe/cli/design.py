@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.metadata
 import importlib.util
 import json
 import sys
@@ -41,10 +42,17 @@ def doctor() -> None:
         name: importlib.util.find_spec(name) is not None
         for name in ("cadquery", "matplotlib", "trimesh")
     }
+    versions: dict[str, str | None] = {}
+    for name, available in checks.items():
+        try:
+            versions[name] = importlib.metadata.version(name) if available else None
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = None
     _emit(
         {
             "python": sys.version.split()[0],
             "dependencies": checks,
+            "versions": versions,
             "suggestion": 'Use Python 3.11 or 3.12 and pip install "bambu-pipe[cad]"',
         }
     )
