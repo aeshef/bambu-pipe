@@ -236,6 +236,25 @@ async def test_upload_job_endpoint_enforces_size_limit(
         )
 
     assert response.status_code == 413
+    assert not list((tmp_path / "staging").rglob("upload.stl"))
+
+
+@pytest.mark.asyncio
+async def test_upload_at_size_limit_retains_complete_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("BAMBU_PIPE_MAX_UPLOAD_MB", "1")
+    app = configure_test_app(tmp_path, monkeypatch)
+    content = b"0" * (1024 * 1024)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/jobs/upload",
+            files={"file": ("at-limit.stl", content, "model/stl")},
+        )
+
+    assert response.status_code == 200
+    assert Path(response.json()["artifacts"]["model_path"]).read_bytes() == content
 
 
 @pytest.mark.asyncio

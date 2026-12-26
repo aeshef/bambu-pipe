@@ -121,12 +121,16 @@ async def _create_upload_job(
         while chunk := await file.read(UPLOAD_CHUNK_SIZE):
             written += len(chunk)
             if written > max_bytes:
-                destination.unlink(missing_ok=True)
-                raise HTTPException(
-                    status_code=413,
-                    detail=f"Upload exceeds BAMBU_PIPE_MAX_UPLOAD_MB={settings.max_upload_mb}",
-                )
+                break
             handle.write(chunk)
+
+    # Windows requires the staging file to be closed before it can be deleted.
+    if written > max_bytes:
+        destination.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=413,
+            detail=f"Upload exceeds BAMBU_PIPE_MAX_UPLOAD_MB={settings.max_upload_mb}",
+        )
 
     return await orchestrator.create_job(
         mode="mesh_only",
